@@ -708,7 +708,7 @@
       <div class="fgrid fgrid3">
         <div class="fcell"><div class="k">Techo de órdenes</div><div class="v gold" id="sOrders">0</div><div class="sub" id="sOrdersSub">de 50 permitidas</div></div>
         <div class="fcell"><div class="k">Excursión al stop-out</div><div class="v" id="sStopX">$0</div><div class="sub" id="sStopXSub">movimiento del oro en contra</div></div>
-        <div class="fcell"><div class="k">Pérdida en stop-out</div><div class="v" id="sLoss">$0</div><div class="sub" id="sLossSub">% del capital</div></div>
+        <div class="fcell"><div class="k">Pérdida máxima (con supervivencia)</div><div class="v" id="sLoss">$0</div><div class="sub" id="sLossSub">% del capital</div></div>
       </div>
     </div>
 
@@ -918,6 +918,22 @@
             <p class="hint">Comisi&oacute;n de ida y vuelta por lote de tu cuenta ECN; se resta de cada ciclo.</p>
           </div>
           <div class="field">
+            <div style="margin-top:4px;padding:12px 12px 10px;border:1px solid rgba(255,183,43,.22);border-radius:14px;background:linear-gradient(180deg,rgba(255,183,43,.05),rgba(255,183,43,.015))">
+              <div style="font-size:11px;letter-spacing:.14em;color:#c9a24a;margin-bottom:8px">MODO SUPERVIVENCIA · TOPE DE PÉRDIDA</div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+                <label style="font-size:10.5px;color:var(--muted);display:block;letter-spacing:.03em">Tope de pérdida (% del capital)<br><input type="number" id="survCap" value="40" min="0" max="100" step="1" inputmode="decimal" style="width:92px;text-align:right;padding:8px 10px;background:rgba(13,19,28,.55);border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#f4ecd8;font-family:&quot;IBM Plex Mono&quot;,monospace;font-size:13px"></label>
+              </div>
+              <div class="segs" id="survModeSegs" style="margin:10px 0 2px">
+                <button type="button" class="seg on" data-mode="hard">Tope duro</button>
+                <button type="button" class="seg" data-mode="recovery">Tope + recuperación</button>
+              </div>
+              <div id="survRecWrap" style="display:none;margin-top:8px">
+                <label style="font-size:10.5px;color:var(--muted);display:block;letter-spacing:.03em">Tasa de recuperación estimada (%)<br><input type="number" id="survRec" value="50" min="0" max="100" step="5" inputmode="decimal" style="width:92px;text-align:right;padding:8px 10px;background:rgba(13,19,28,.55);border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#f4ecd8;font-family:&quot;IBM Plex Mono&quot;,monospace;font-size:13px"></label>
+              </div>
+              <p class="hint" id="survHint" style="margin-top:8px">Con el EA nuevo, al agotarse el margen ya no hay stop-out forzado: el canasto se cierra con la p&eacute;rdida <b>topada en este %</b> (y a menudo recupera cerca de break-even). <b>Tope duro</b>: la cola se valora al tope completo (conservador). <b>Tope + recuperaci&oacute;n</b>: adem&aacute;s asume que ese % de episodios cierra en break-even. Es <b>configurable por cuenta</b> y se carga del preset (<code>PerdidaMaxPct</code>) si lo subes.</p>
+            </div>
+          </div>
+          <div class="field">
             
             <div style="margin-top:10px;padding:12px 12px 10px;border:1px solid rgba(255,183,43,.22);border-radius:14px;background:linear-gradient(180deg,rgba(255,183,43,.05),rgba(255,183,43,.015))">
               <div style="font-size:11px;letter-spacing:.14em;color:#c9a24a;margin-bottom:6px">CALIBRAR EL APALANCAMIENTO CON UN TECHO REAL</div>
@@ -1095,7 +1111,7 @@
       <div class="manual-h">Qué significa cada resultado y pronóstico</div>
       <dl class="manual-glossary">
         <dt>Techo de órdenes</dt><dd>Cuántas órdenes aguanta tu cuenta antes de agotar el margen. Es un <b>máximo teórico</b> (movimiento en línea recta): en la vida real revientas unas cuantas órdenes antes. Nunca lo uses entero.</dd>
-        <dt>Pérdida en stop-out</dt><dd>Lo que perderías si el canasto llega al tope y el bróker lo cierra. Tu peor caso por ciclo.</dd>
+        <dt>Pérdida máxima (con supervivencia)</dt><dd>Tu peor caso por ciclo si el canasto llega al tope. Con el EA nuevo (Modo Supervivencia) ya no es un stop-out forzado: la pérdida queda <b>topada</b> en el % que configures (y a menudo recupera cerca de break-even).</dd>
         <dt>Profit por ciclo / día / mes</dt><dd>Rentabilidad media, calibrada con tu historial. En martingala la media la dominan los baskets profundos raros: importa más el peor caso que el promedio.</dd>
         <dt>Frecuencia (baja / media / alta)</dt><dd>El mismo profit con 0,5× / 1× / 2× la frecuencia observada. "Media" usa tus ciclos/día reales.</dd>
         <dt>Distribución mensual (Monte-Carlo)</dt><dd>Simula miles de meses con tus ciclos reales: mediana, <b>peor mes (P5)</b>, mejor mes, % de meses perdedores y <b>% de ruina</b>. Aquí ves la cola que el promedio esconde.</dd>
@@ -1119,6 +1135,11 @@
     <div class="manual-block">
       <div class="manual-h">Patrones de mercado (hora, día, mes, sesión)</div>
       <p class="manual-glossary">Una ventana que se alimenta sola de <b>cada historial que subes</b> y busca cuándo el mercado es más fuerte. Elige el desglose — <b>Hora</b>, <b>Día</b> de la semana, <b>Mes</b> o <b>Sesión</b> (Asia/Europa/EEUU) — y te marca el periodo <b>más agresivo</b> y el <b>más tranquilo</b>. Cada barra es un <b>índice 0-100 = 50% profundidad de basket (volatilidad real) + 50% frecuencia de ciclos</b>: alto significa que ahí el mercado empuja fuerte y/o hay mucha actividad. A la derecha ves la profundidad media, el % de actividad y el peor basket de ese periodo. Todo en <b>hora del servidor</b> del bróker, y se acumula con cada archivo nuevo. Sirve para encontrar las franjas de más riesgo/volatilidad y las más calmadas.</p>
+    </div>
+
+    <div class="manual-block">
+      <div class="manual-h">Modo Supervivencia (tope de pérdida)</div>
+      <p class="manual-glossary">El EA nuevo ya no se deja llevar al stop-out forzado cuando se agota el margen: deja de añadir niveles, cierra el canasto en cuanto recupera cerca de break-even, y como último recurso <b>topa la pérdida</b> en un % del capital. En Parámetros avanzados puedes fijar ese <b>Tope de pérdida</b> (se carga del preset con <code>PerdidaMaxPct</code>, y es <b>configurable por cuenta</b>). El selector <b>Tope duro</b> valora el peor caso al tope completo (conservador); <b>Tope + recuperación</b> asume además que un % de los episodios cierra en break-even (más realista, calíbralo con tu operativa). Esto hace que la <b>pérdida máxima</b> y la ruina ya no reflejen el ~74% del stop-out antiguo, sino el tope real del EA. En la gráfica del <b>escenario extremo</b> verás una <b>línea ámbar "SUPERVIVENCIA −X%"</b>: es el nivel de equity donde el EA cierra el canasto, <b>antes</b> de la línea roja de stop-out del bróker.</p>
     </div>
 
     <div class="manual-block">
@@ -1408,6 +1429,7 @@ function AN_buildLevels(p){
     const lotN=AN_lot(n,lotsInicial,mult), ozN=lotN*ozPerLot, eNnew=(n-1)*gridUsd;
     A+=ozN; B+=ozN*eNnew; totalLots+=lotN;
   }
+  try{ levels.capital=p.capital; }catch(e){}
   return levels;
 }
 function AN_forecast(levels,commissionPerLot){
@@ -1861,6 +1883,18 @@ async function handleHistoryUpload(){
   render();
 }
 
+// ====== MODO SUPERVIVENCIA (tope de pérdida configurable, por cuenta) ======
+// El EA nuevo ya no cae al stop-out forzado: cuando se agota el margen deja de añadir niveles,
+// cierra en cuanto recupera a break-even (trailing) y, como último recurso, topa la pérdida en
+// capPct% del balance. SURV es configurable y cambia por cuenta/preset.
+let SURV={on:true, capPct:40, mode:'hard', recPct:50};
+function survTailLoss(rawLoss, capital){
+  if(!SURV||!SURV.on||!(SURV.capPct>0)||!(capital>0)) return rawLoss;
+  const cap=Math.min(rawLoss,(SURV.capPct/100)*capital); // tope duro: nunca peor que capPct% del capital
+  if(!(cap>0)) return rawLoss;
+  if(SURV.mode==='recovery'){ const rec=Math.max(0,Math.min(1,(SURV.recPct||0)/100)); return (1-rec)*cap; }
+  return cap;
+}
 function AN_hybridEvCycle(levels, commissionPerLot, hourlyAdjustment){
   const N=levels.length;
   const r=AN_forecast(levels, commissionPerLot);
@@ -1882,7 +1916,7 @@ function AN_hybridEvCycle(levels, commissionPerLot, hourlyAdjustment){
     // la cola, lo mas robusto es normalizar el promedio ya calculado sobre el 100% de la masa
     // de probabilidad cubierta — asume que lo no observado se comporta como lo observado, en
     // vez de extrapolar con una formula que ya demostro fallar en varios casos reales.
-    ev += pTail*(-r.lossAt[N-1]); /*cola A: valorada como stop-out forzado real*/
+    ev += pTail*(-survTailLoss(r.lossAt[N-1], levels.capital)); /*cola: topada por Modo Supervivencia*/
   }
   if(hourlyAdjustment) ev += hourlyAdjustment;
   return ev;
@@ -2278,7 +2312,7 @@ function AN_hybridForecast(p, cyclesPerDayOverride, hourlyAdjustment){
       // probabilidad teorica de ese nivel puede dispararse (ya demostrado con casos reales).
       // sea cual sea el tamaño de la cola, normalizar sobre la masa de probabilidad cubierta
       // es lo mas robusto: asume que lo no observado se comporta como lo observado.
-      EProfit += pTailBeyond*(-lossAtNreal); EOrders += pTailBeyond*Nreal; /*cola A: stop-out forzado real*/
+      EProfit += pTailBeyond*(-survTailLoss(lossAtNreal, p.capital)); EOrders += pTailBeyond*Nreal; /*cola: topada por Modo Supervivencia*/
     }
 
     let cum=0; mayorBasket=Nreal;
@@ -2300,7 +2334,8 @@ function AN_hybridForecast(p, cyclesPerDayOverride, hourlyAdjustment){
 
 // ================= ESTADO =================
 const S={capital:1000,leverage:100,stressLeverage:100,lote:0.01,mult:1.20,gridPips:10,tpClasico:21,price:4000,oz:100,so:20,margenFreno:20,
-  maxo:50,broker:'vt_std_stp',volKey:'media',ruinTarget:1,commission:0.06,horaInicio:0,horaFin:22};
+  maxo:50,broker:'vt_std_stp',volKey:'media',ruinTarget:1,commission:0.06,horaInicio:0,horaFin:22,
+  survCapPct:40,survMode:'hard',survRecPct:50};
 const $=id=>document.getElementById(id);
 const nf=n=>Math.round(n).toLocaleString('es-ES');
 const nf2=n=>n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -2325,6 +2360,11 @@ function readInputs(){
   S.commission=+$('commission').value;
   if($('stressLev'))S.stressLeverage=+$('stressLev').value;
   S.horaInicio=+$('horaInicio').value; S.horaFin=+$('horaFin').value;
+  if($('survCap'))S.survCapPct=Math.max(0,Math.min(100,+$('survCap').value||0));
+  if($('survRec'))S.survRecPct=Math.max(0,Math.min(100,+$('survRec').value||0));
+  // sincronizar el estado global que usa el motor
+  SURV.on=true; SURV.capPct=S.survCapPct; SURV.mode=S.survMode; SURV.recPct=S.survRecPct;
+  const rw=$('survRecWrap'); if(rw) rw.style.display=(S.survMode==='recovery')?'block':'none';
 }
 function syncLabels(){
   $('lCapital').textContent='$'+nf(S.capital);
@@ -2386,6 +2426,7 @@ function runMonteCarlo(pAn){
   const g=mcGeom(pAn);
   const cpm=Math.max(1,Math.round((EMP.cyclesPerDay||0)*21));
   const nSims=2500, blockLen=20, cap=pAn.capital;
+  const gLoss=survTailLoss(g.lossAtN, cap); // pérdida de cola topada por Modo Supervivencia
   const monthly=[]; let ruin=0, worstDepth=0, worstLoss=0;
   for(let sIt=0;sIt<nSims;sIt++){
     let pnl=0, equity=cap, ruined=false, drew=0;
@@ -2393,9 +2434,9 @@ function runMonteCarlo(pAn){
       const start=(Math.random()*L)|0;
       for(let k=0;k<blockLen && drew<cpm;k++,drew++){
         const n=depths[(start+k)%L];
-        const pl=(n<g.N)? g.profitAt[n-1] : -g.lossAtN;
+        const pl=(n<g.N)? g.profitAt[n-1] : -gLoss;
         pnl+=pl; equity+=pl;
-        if(n>=g.N && n>worstDepth){worstDepth=n;worstLoss=g.lossAtN;}
+        if(n>=g.N && n>worstDepth){worstDepth=n;worstLoss=gLoss;}
         if(equity<=cap*0.01) ruined=true;
       }
     }
@@ -2448,7 +2489,8 @@ function runOOS(){
   let predSum=0, realSum=0, used=0;
   for(const c of test){
     const g=geomFor(c.loteInicial); if(!g) continue;
-    let ev=0; for(let n=1;n<=maxNtrain;n++){ const pl=(n<g.N)?g.profitAt[n-1]:-g.lossAtN; ev+=P(n)*pl; }
+    const gLoss=survTailLoss(g.lossAtN, base.capital);
+    let ev=0; for(let n=1;n<=maxNtrain;n++){ const pl=(n<g.N)?g.profitAt[n-1]:-gLoss; ev+=P(n)*pl; }
     predSum+=ev; realSum+=c.profit; used++;
   }
   if(used<10) return null;
@@ -2496,6 +2538,7 @@ function parsePresetSet(text){
     else if(key==='HybridStartOrder') out.hybridStart=Math.round(num);
     else if(key==='HoraInicio') out.horaInicio=Math.round(num);
     else if(key==='HoraFin') out.horaFin=Math.round(num);
+    else if(key==='PerdidaMaxPct' && isFinite(num) && num>0) out.survCap=num;
     else { const m=key.match(/^TPBasket(\d+)$/); if(m){ const i=+m[1]; if(i>=1&&i<=50&&isFinite(num)) out.schedule[i-1]=num; } }
   }
   out.filled=out.schedule.filter(x=>x!=null).length;
@@ -2524,6 +2567,7 @@ function applyPreset(pre,name){
   setV('tpClasico',pre.tpClasico); setV('maxo',pre.maxo);
   if(pre.horaInicio!=null) setV('horaInicio',pre.horaInicio);
   if(pre.horaFin!=null) setV('horaFin',pre.horaFin);
+  if(pre.survCap!=null){ setV('survCap',pre.survCap); S.survCapPct=pre.survCap; }
   savePreset(); updatePresetBadge(); render();
 }
 function clearPreset(){ PRESET=null; try{localStorage.removeItem(PRESET_KEY);}catch(e){} updatePresetBadge(); render(); }
@@ -2885,9 +2929,15 @@ function render(){
   } else {
     $('sStopXSub').textContent='con tu capital y apalancamiento actuales, ni el peor escenario en línea recta agota el margen dentro de las órdenes permitidas.';
   }
-  const lossSO=r.floatingAtSO||0;
+  const lossRaw=r.floatingAtSO||0;
+  const lossSO=survTailLoss(lossRaw, S.capital);
   $('sLoss').textContent='$'+nf(lossSO);
-  $('sLossSub').textContent=(S.capital>0?Math.round(lossSO/S.capital*100):0)+'% del capital';
+  const capPctShown=(S.capital>0?Math.round(lossSO/S.capital*100):0);
+  if(SURV.on && lossSO<lossRaw-0.5){
+    $('sLossSub').textContent=capPctShown+'% del capital · topado por Modo Supervivencia ('+SURV.capPct+'%'+(SURV.mode==='recovery'?', '+SURV.recPct+'% recupera':'')+'); sin supervivencia sería $'+nf(lossRaw);
+  } else {
+    $('sLossSub').textContent=capPctShown+'% del capital';
+  }
   try{drawChart(r,S.capital);}catch(e){}
   try{drawTable(r,f);}catch(e){}
   $('cause').innerHTML='<b>Techo determinista:</b> '+r.ordersOpened+' órdenes antes de un movimiento en línea recta de $'+
@@ -2957,6 +3007,25 @@ function drawChart(r,capital){
   let line=''; r.curve.forEach((pt,i)=>{line+=(i?' L ':'M ')+X(pt.x).toFixed(1)+' '+Y(pt.eq).toFixed(1);});
   s+=`<path d="${line}" fill="none" stroke="var(--gold)" stroke-width="2.4"/>`;
 
+  // Línea de Modo Supervivencia: nivel de equity donde el tope de pérdida cierra el canasto,
+  // ANTES de llegar al stop-out del bróker. Muestra dónde el EA nuevo corta en vez de seguir.
+  if(SURV && SURV.on && SURV.capPct>0 && SURV.capPct<100){
+    const survEq=capital*(1-SURV.capPct/100);
+    if(survEq>0 && survEq<capital){
+      const ys=Y(survEq);
+      s+=`<line x1="${mL}" y1="${ys.toFixed(1)}" x2="${W-mR}" y2="${ys.toFixed(1)}" stroke="#ffb72b" stroke-width="1.5" stroke-dasharray="5 3"/>`;
+      const lbl=`SUPERVIVENCIA −${Math.round(SURV.capPct)}%`;
+      let ly=ys-6; if(!cabeLejos(mL+70,ly,18)) ly=ys+14;
+      s+=`<text x="${(mL+6).toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="start" font-family="IBM Plex Mono" font-size="${fsSmall}" font-weight="600" fill="#ffb72b">${lbl}</text>`;
+      registrarEtiqueta(mL+70,ly);
+      let cross=null;
+      for(let i=1;i<r.curve.length;i++){ const a=r.curve[i-1], b=r.curve[i];
+        if((a.eq-survEq)*(b.eq-survEq)<=0 && a.eq!==b.eq){ const t=(a.eq-survEq)/(a.eq-b.eq); cross=a.x+t*(b.x-a.x); break; } }
+      if(cross!=null && isFinite(cross) && cross<=xEnd){ const cxv=X(cross);
+        s+=`<circle cx="${cxv.toFixed(1)}" cy="${ys.toFixed(1)}" r="4.2" fill="#ffb72b" stroke="var(--ink)" stroke-width="1.4"/>`;}
+    }
+  }
+
   const orders=r.orders, step=Math.max(1,Math.round(orders.length/(mobile?6:8)));
   orders.forEach((o,i)=>{
     if(i!==0&&i!==orders.length-1&&i%step!==0)return;
@@ -3009,7 +3078,13 @@ function drawTable(r,f){
 
 // ================= EVENTOS =================
 ['lote','mult','grid','tpClasico','maxo','commission','horaInicio','horaFin'].forEach(id=>$(id).addEventListener('input',render));
-['stressLev'].forEach(id=>{ if($(id))$(id).addEventListener('input',render); });
+['stressLev','survCap','survRec'].forEach(id=>{ if($(id))$(id).addEventListener('input',render); });
+if($('survModeSegs'))$('survModeSegs').addEventListener('click',e=>{
+  const t=e.target.closest('.seg'); if(!t)return;
+  [...$('survModeSegs').children].forEach(c=>c.classList.remove('on')); t.classList.add('on');
+  S.survMode=t.dataset.mode; const rw=$('survRecWrap'); if(rw) rw.style.display=(S.survMode==='recovery')?'block':'none';
+  render();
+});
 function calibrateGoldLeverage(){
   const cap=Math.max(1,+$('calCap').value||1590), lot=+$('calLot').value||0.03, N=Math.max(2,Math.round(+$('calN').value||36));
   const build=(L)=>AN_buildLevels({capital:cap,leverage:L,price:S.price,ozPerLot:S.oz,lotsInicial:lot,mult:S.mult,maxOrdenes:Math.max(N+8,S.maxo),gridPips:S.gridPips,tpClassicPips:S.tpClasico,stopOutPct:S.so,hybridStart:(PRESET?PRESET.hybridStart:4)}).length;
@@ -3182,11 +3257,12 @@ $('reset').addEventListener('click',()=>{
 // ================= MEMORIA (persiste tus ajustes entre recargas/pestañas) =================
 const STORAGE_KEY='goldenEngineState_v1';
 const INPUT_IDS=['capital','lote','mult','grid','tpClasico','maxo','commission','stressLev',
-  'horaInicio','horaFin','goalDaily','goalMonthly','goalDD','ruinTargetCustom','ozCustom','margenFreno','broker'];
+  'horaInicio','horaFin','goalDaily','goalMonthly','goalDD','ruinTargetCustom','ozCustom','margenFreno','broker',
+  'survCap','survRec'];
 function saveState(){
   try{
     const vals={}; INPUT_IDS.forEach(id=>{const el=$(id); if(el) vals[id]=el.value;});
-    const extra={leverage:S.leverage,stressLeverage:S.stressLeverage,oz:S.oz,volKey:S.volKey,ruinTarget:S.ruinTarget,so:S.so,margenFreno:S.margenFreno,price:S.price};
+    const extra={leverage:S.leverage,stressLeverage:S.stressLeverage,oz:S.oz,volKey:S.volKey,ruinTarget:S.ruinTarget,so:S.so,margenFreno:S.margenFreno,price:S.price,survMode:S.survMode};
     localStorage.setItem(STORAGE_KEY, JSON.stringify({vals,extra}));
   }catch(e){/* almacenamiento no disponible: no pasa nada, sigue con los valores actuales */}
 }
@@ -3208,6 +3284,9 @@ function loadState(){
       if(extra.so!==undefined){S.so=extra.so; $('so').value=extra.so;}
       if(extra.margenFreno!==undefined){S.margenFreno=extra.margenFreno; $('margenFreno').value=extra.margenFreno;}
       if(extra.price!==undefined){S.price=extra.price;}
+      if(extra.survMode){S.survMode=extra.survMode;
+        const sg=$('survModeSegs'); if(sg){[...sg.children].forEach(c=>c.classList.toggle('on',c.dataset.mode===extra.survMode));}
+        const rw=$('survRecWrap'); if(rw) rw.style.display=(S.survMode==='recovery')?'block':'none';}
     }
     if(vals.broker && BROKERS[vals.broker]) setBroker(vals.broker, vals.broker!=='custom');
     return true;
