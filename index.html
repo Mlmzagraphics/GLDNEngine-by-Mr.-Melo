@@ -93,6 +93,7 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
   background:rgba(120,130,150,.045);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(6px)}
 .plabel::before{transform:translate(12px,14px) scale(.965);opacity:.55}
 .plabel::after{transform:translate(23px,27px) scale(.93);opacity:.3}
+html.ge-moving .plabel .glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .plabel:hover .glass{border-color:rgba(231,178,76,.6);box-shadow:0 30px 80px rgba(0,0,0,.66),0 0 46px rgba(231,178,76,.2),inset 0 1px 0 rgba(255,255,255,.2)}
 .plabel .gl-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .plabel .gl-id{font-family:var(--font-m);font-size:10px;letter-spacing:.2em;color:var(--au-hi)}
@@ -443,11 +444,24 @@ const camTravel = 22;        // y units traveled
 const camTopY = 11;
 const NAV_LEAD = 0;          // sin fase congelada: la columna navega desde el primer scroll, a la vez que el título se deshace
 
-let wheelTimer=0;
+let wheelTimer=0, wheelAcc=0, wheelLock=false;
+// PC: la rueda avanza por PASOS de vértebra (un gesto corto = una vértebra), igual en todos los tramos
+function stepSnap(dir){ buildSnaps();
+  let ci=0, bd=9; for(let i=0;i<snaps.length;i++){ const d=Math.abs(snaps[i]-targetP); if(d<bd){ bd=d; ci=i; } }
+  const ni=clamp(ci+dir,0,snaps.length-1);
+  targetP=snaps[ni]; titleIgnited=targetP>0.03;
+}
 addEventListener('wheel', e=>{ if(modOpen()) return;
-  buildSnaps(); targetP = clamp(targetP + e.deltaY*0.00030, 0, 1); woke=1; hideHint();   // scroll más natural (menos denso)
+  woke=1; hideHint();
+  wheelAcc += e.deltaY;
+  const STEP=90;   // scroll corto e igual para pasar de una vértebra a la siguiente
   clearTimeout(wheelTimer);
-  wheelTimer=setTimeout(settleSnap, 190);   // al parar la rueda, ancla (con ignición elegante del título)
+  if(!wheelLock && Math.abs(wheelAcc)>=STEP){
+    stepSnap(wheelAcc>0?1:-1); wheelAcc=0; wheelLock=true;
+    wheelTimer=setTimeout(()=>{ wheelLock=false; wheelAcc=0; }, 140);   // evita saltos múltiples por inercia del trackpad
+  } else {
+    wheelTimer=setTimeout(()=>{ wheelAcc=0; wheelLock=false; }, 200);
+  }
 }, {passive:true});
 let dragging=false, lastY=0;
 addEventListener('pointerdown', e=>{ if(e.pointerType==='touch') return; dragging=true; lastY=e.clientY; });   // táctil se gestiona aparte
@@ -594,26 +608,29 @@ setInterval(()=>{ const d=new Date(),z=n=>String(n).padStart(2,'0');
 /* ---------- sound ---------- */
 const bgm=document.getElementById("bgm"); if(bgm) bgm.volume=0;
 const soundBtn=document.getElementById("sound"),soundIcon=document.getElementById("soundIcon");
-let soundOn=true,_ft=null; /* siempre activo al entrar; el silencio es solo de la sesión */
+let soundOn=true,_ft=null; try{ if(localStorage.getItem("ge_snd")==="off") soundOn=false; }catch(e){}
 const SND_VOL=0.8;
 function _fade(v,ms){ if(!bgm)return; clearInterval(_ft); const s=bgm.volume,d=v-s,t0=performance.now(); _ft=setInterval(()=>{ const k=Math.min(1,(performance.now()-t0)/ms); bgm.volume=Math.max(0,Math.min(1,s+d*k)); if(k>=1)clearInterval(_ft); },40); }
 function _play(){ if(!bgm||!soundOn)return; const pr=bgm.play(); if(pr&&pr.catch)pr.catch(()=>{}); _fade(SND_VOL,1200); }
 function _reflect(){ if(soundIcon){ const sw=soundIcon.querySelector(".sw"); if(sw) sw.setAttribute("opacity",soundOn?"1":".25"); } if(soundBtn) soundBtn.style.color=soundOn?"var(--au-hi)":"";
   const mm=document.getElementById("mMute"); if(mm){ const sw2=mm.querySelector(".sw"); if(sw2) sw2.setAttribute("opacity",soundOn?"1":".25"); mm.style.color=soundOn?"var(--au-hi)":"var(--muted)"; } }
-function _setSound(on){ soundOn=on; if(on){ _play(); } else { _fade(0,500); setTimeout(()=>{ try{bgm&&bgm.pause();}catch(e){} },520); } _reflect();
+function _setSound(on){ soundOn=on; try{ localStorage.setItem("ge_snd",on?"on":"off"); }catch(e){} if(on){ _play(); } else { _fade(0,500); setTimeout(()=>{ try{bgm&&bgm.pause();}catch(e){} },520); } _reflect();
   try{ const mf=document.getElementById("mFrame"); if(mf&&mf.contentWindow) mf.contentWindow.postMessage({type:"ge-snd-state",on:soundOn},"*"); }catch(_){} }
-if(soundBtn) soundBtn.onclick=()=> _setSound(!soundOn);
-const _mm=document.getElementById("mMute"); if(_mm) _mm.onclick=()=> _setSound(!soundOn);
+if(soundBtn) soundBtn.onclick=()=> _setSound(!!(bgm&&bgm.paused));
+const _mm=document.getElementById("mMute"); if(_mm) _mm.onclick=()=> _setSound(!!(bgm&&bgm.paused));
 _reflect();
 // el boton del simulador incrustado controla ESTA pista (no se corta al entrar a un proyecto)
 addEventListener("message", e=>{ const d=e&&e.data; if(!d||typeof d!=="object") return;
   if(d.type==="ge-snd-query"){ try{ e.source.postMessage({type:"ge-snd-state",on:soundOn},"*"); }catch(_){} }
-  else if(d.type==="ge-snd-toggle"){ _setSound(!soundOn); try{ e.source.postMessage({type:"ge-snd-state",on:soundOn},"*"); }catch(_){} } });
+  else if(d.type==="ge-snd-toggle"){ _setSound(!!(bgm&&bgm.paused)); try{ e.source.postMessage({type:"ge-snd-state",on:soundOn},"*"); }catch(_){} } });
 (function(){ let ok=false; const evs=["pointerdown","touchstart","click","wheel","keydown"];
-  function kick(){ if(ok||!soundOn||!bgm) return; const pr=bgm.play();
+  function kick(e){ if(ok||!soundOn||!bgm) return;
+    if(e&&e.target&&e.target.closest&&e.target.closest('#sound,#mMute,#simSound')) return;
+    const pr=bgm.play();
     if(pr&&pr.then){ pr.then(()=>{ ok=true; _fade(SND_VOL,1200); clean(); }).catch(()=>{}); } else { ok=true; _fade(SND_VOL,1200); clean(); } }
   function clean(){ evs.forEach(e=>window.removeEventListener(e,kick,true)); }
   evs.forEach(e=>window.addEventListener(e,kick,true)); })();
+document.addEventListener("visibilitychange",()=>{ if(!bgm) return; if(document.hidden){ try{bgm.pause();}catch(e){} } else if(soundOn){ const pr=bgm.play(); if(pr&&pr.catch)pr.catch(()=>{}); } });
 
 /* ---------- intro loader ---------- */
 const intro=document.getElementById('intro'),pctN=document.getElementById('pctN'),barI=document.getElementById('barI');
@@ -645,7 +662,7 @@ function buildSand(){
   titleCanvas.width=sandW*dpr; titleCanvas.height=sandH*dpr;
   titleCanvas.style.width=sandW+'px'; titleCanvas.style.height=sandH+'px';
   tcx.setTransform(dpr,0,0,dpr,0,0);
-  tBig=Math.min(innerWidth*0.11, 150);
+  tBig=Math.min(innerWidth*0.11, 150)*0.96;   // título GOLDEN ENGINE al 96%
   tY=Math.max(tBig*0.92+74, Math.min(innerHeight*0.26, 250));   // título en la parte alta, bajo la barra superior
   tSm=Math.max(12, tBig*0.12);         tSy=tY + tBig*0.46;
   tFontBig='900 '+tBig+'px Archivo, system-ui, sans-serif';
@@ -712,10 +729,12 @@ function drawSand(crumble){
   }
 }
 
+let _wasMv=false,_lastP=0;
 function frame(){
   requestAnimationFrame(frame);
   t += RM?0:0.016;
   p += (targetP-p)*0.055;   // glide algo más ágil pero suave (transiciones sutiles y fluidas)
+  const _d=Math.abs(p-_lastP); _lastP=p; const moving=_wasMv?(_d>0.00020):(_d>0.00060); if(moving!==_wasMv){ document.documentElement.classList.toggle('ge-moving',moving); _wasMv=moving; }
   mouse.x += (mouse.tx-mouse.x)*0.05; mouse.y += (mouse.ty-mouse.y)*0.05;
 
   // todo es UN mecanismo continuo: el título se deshace a la vez que la columna navega/enciende y la 1ª vértebra emerge
@@ -814,7 +833,7 @@ function frame(){
       const vis=prox*wake*titleGone;
       el.style.left=sx+'px'; el.style.top=sy+'px';
       el.style.transform='translate(-50%,-50%) scale('+(0.82+0.18*vis).toFixed(3)+')';
-      el.style.filter = vis>0.98?'none':'blur('+((1-vis)*2.2).toFixed(2)+'px)';
+      el.style.filter = (moving||vis>0.98)?'none':'blur('+((1-vis)*2.2).toFixed(2)+'px)';
       el.style.zIndex = Math.round(vis*100);
       el.style.opacity=vis; el.style.pointerEvents= vis>0.25?'auto':'none';
     } else { el.style.opacity=0; el.style.pointerEvents='none'; }
